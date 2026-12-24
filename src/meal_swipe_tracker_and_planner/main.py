@@ -1,6 +1,7 @@
 import os
 from uuid import UUID, uuid4
 from dataclasses import dataclass, field
+from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, computed_field, model_validator
@@ -26,7 +27,7 @@ app.add_middleware(
 
 class PlanUpdate(BaseModel):
     semester_cap: int = Field(ge=0)
-    dining_dollars: int = Field(ge=0)
+    dining_dollars: float = Field(ge=0.0)
     name: str | None = None
     semester_start: date = date(2026, 8, 25)
 
@@ -37,7 +38,7 @@ class SwipeCreate(BaseModel):
     location: str
     is_meal_exchange: bool
     is_dining_dollars: bool
-    dining_dollars: int | None = Field(None, ge=0)
+    dining_dollars: float | None = Field(None, ge=0.0)
 
     @model_validator(mode="after")
     def check_amount(self):
@@ -47,9 +48,9 @@ class SwipeCreate(BaseModel):
 
 class SwipePatch(BaseModel):
     location: str | None = None
-    is_meal_exchange: bool = False
-    is_dining_dollars: bool = False
-    dining_dollars: int | None = Field(None, ge=0)
+    is_meal_exchange: bool | None = None
+    is_dining_dollars: bool | None = None
+    dining_dollars: float | None = Field(None, ge=0.0)
 
 class SwipeResponse(SwipeCreate):
     timestamp: datetime
@@ -58,8 +59,8 @@ class SwipeResponse(SwipeCreate):
 class SummaryResponse(BaseModel):
     semester_cap: int = Field(ge=0)
     swipes_used: int = Field(ge=0)
-    dining_dollars: int = Field(ge=0)
-    dining_dollars_used: int = Field(ge=0)
+    dining_dollars: float = Field(ge=0.0)
+    dining_dollars_used: float = Field(ge=0.0)
     by_location: dict[str, int] = Field(default_factory=dict)
     meal_exchanges_count: int = Field(ge=0)
     elapsed_weeks: int = Field(ge=0)
@@ -76,8 +77,8 @@ class SummaryResponse(BaseModel):
 
     @computed_field
     @property
-    def dining_dollars_left(self) -> int:
-        return max(self.dining_dollars - self.dining_dollars_used, 0)
+    def dining_dollars_left(self) -> float:
+        return round(max(self.dining_dollars - self.dining_dollars_used, 0.0), 2)
 
 @dataclass
 class LedgerStore:
@@ -112,10 +113,10 @@ async def set_plan(payload: PlanUpdate, store: StoreDep):
 
 @app.post("/swipes", response_model=SwipeResponse, status_code=201)
 async def create_swipe(payload: SwipeCreate, store: StoreDep):
-    swipe_id = UUID(int=uuid4().int)
+    swipe_id = uuid4()
     created_swipe = SwipeResponse(
         id=swipe_id,
-        timestamp=datetime.now(),
+        timestamp=datetime.now(ZoneInfo("America/New_York")),
         location=payload.location,
         is_meal_exchange=payload.is_meal_exchange,
         is_dining_dollars=payload.is_dining_dollars,
@@ -132,9 +133,10 @@ async def list_swipes(store: StoreDep):
 
 @app.get("/swipes/{swipe_id}", response_model=SwipeResponse)
 async def get_swipe(swipe_id: UUID, store: StoreDep):
-    if not store.swipes.get(swipe_id):
+    swipe = store.swipes.get(swipe_id)
+    if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
-    return store.swipes.get(swipe_id)
+    return swipe
 
 
 @app.patch("/swipes/{swipe_id}", response_model=SwipeResponse)
@@ -150,10 +152,8 @@ async def patch_swipe(swipe_id: UUID,  payload: SwipePatch, store: StoreDep):
 @app.delete("/swipes/{swipe_id}", status_code=204)
 async def delete_swipe(swipe_id: UUID, store: StoreDep):
     deleted = store.swipes.pop(swipe_id, None)
-    if deleted is not None:
-        return deleted
-    return None
-
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="Swipe not found")
 
 
 @app.get("/summary", response_model=SummaryResponse)
@@ -162,7 +162,7 @@ async def get_summary(store: StoreDep):
     swipes = [e for e in entries if not e.is_dining_dollars]
     dining_dollars = [e for e in entries if e.is_dining_dollars]
     meal_exchanges = [e for e in swipes if e.is_meal_exchange]
-    dollars_spent = sum(e.dining_dollars or 0 for e in dining_dollars if e.dining_dollars is not None)
+    dollars_spent = round(sum(e.dining_dollars or 0 for e in dining_dollars if e.dining_dollars is not None), 2)
 
     today = date.today()
     start = store.plan.semester_start
