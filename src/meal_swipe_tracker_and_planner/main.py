@@ -3,8 +3,9 @@ from uuid import UUID, uuid4
 from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, computed_field, model_validator
+from pydantic import BaseModel, Field, ValidationError, computed_field, model_validator
 from datetime import date, datetime
 from typing import Annotated
 from fastapi import Depends, Header
@@ -140,11 +141,17 @@ async def get_swipe(swipe_id: UUID, store: StoreDep):
 
 
 @app.patch("/swipes/{swipe_id}", response_model=SwipeResponse)
-async def patch_swipe(swipe_id: UUID,  payload: SwipePatch, store: StoreDep):
+async def patch_swipe(swipe_id: UUID, payload: SwipePatch, store: StoreDep):
     swipe = store.swipes.get(swipe_id)
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
-    updated_swipe = swipe.model_copy(update=payload.model_dump(exclude_unset=True))
+
+    merged = swipe.model_dump() | payload.model_dump(exclude_unset=True)
+    try:
+        updated_swipe = SwipeResponse.model_validate(merged)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=jsonable_encoder(exc.errors())) from exc
+
     store.swipes[swipe_id] = updated_swipe
     return updated_swipe
 

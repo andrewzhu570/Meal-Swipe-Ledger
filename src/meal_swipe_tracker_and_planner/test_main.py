@@ -26,3 +26,45 @@ def test_summary(client):
 
 def test_missing_swipe(client):
     assert client.get(f"/swipes/{uuid4()}").status_code == 404
+
+def test_delete_swipe_idempotency(client):
+    res = client.post(
+        "/swipes",
+        json={"location": "The Den", "is_meal_exchange": False, "is_dining_dollars": False},
+    )
+    assert res.status_code == 201
+    swipe_id = res.json()["id"]
+
+    assert client.delete(f"/swipes/{swipe_id}").status_code == 204
+    assert client.delete(f"/swipes/{swipe_id}").status_code == 404
+
+
+def test_patch_swipe_invalid_dining_dollars(client):
+    res = client.post(
+        "/swipes",
+        json={"location": "The Den", "is_meal_exchange": False, "is_dining_dollars": False},
+    )
+    swipe_id = res.json()["id"]
+
+    patch_res = client.patch(
+        f"/swipes/{swipe_id}",
+        json={"is_dining_dollars": True},
+    )
+    assert patch_res.status_code == 422
+
+
+def test_put_plan_updates_summary(client):
+    put_res = client.put(
+        "/plan",
+        json={
+            "semester_cap": 100,
+            "dining_dollars": 150.0,
+            "name": "Block 100",
+            "semester_start": "2026-08-25",
+        },
+    )
+    assert put_res.status_code == 200
+
+    summary = client.get("/summary").json()
+    assert summary["swipes_remaining"] == 100
+    assert summary["dining_dollars_left"] == 150.0
