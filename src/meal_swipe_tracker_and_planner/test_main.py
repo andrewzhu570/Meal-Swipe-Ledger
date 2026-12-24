@@ -1,7 +1,7 @@
 from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
-from main import app, get_store, LedgerStore
+from meal_swipe_tracker_and_planner.main import app, get_store, LedgerStore
 
 @pytest.fixture
 def client():
