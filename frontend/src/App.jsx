@@ -4,7 +4,7 @@ import './App.css'
 import SummaryBar from './components/SummaryBar.jsx'
 import SwipeForm from './components/SwipeForm.jsx'
 import PlanForm from './components/PlanForm.jsx'
-
+import ListSwipes from './components/ListSwipes.jsx'
 
 
 export default function App() {
@@ -13,16 +13,14 @@ export default function App() {
     refreshSummary();
   }, []);
 
-async function refreshSummary() {
-  try {
-    const result = await getSummary();
-    setSummary(result);
-  } catch (error) {
-    console.error(error);
+  async function refreshSummary() {
+    try {
+      const result = await getSummary();
+      setSummary(result);
+    } catch (error) {
+      console.error(error);
+    }
   }
-}
-
-
   return (
     <>
       <main>
@@ -30,6 +28,7 @@ async function refreshSummary() {
         {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
         <SwipeForm onCreated={refreshSummary} />
         <PlanForm onCreated={refreshSummary} />
+        <ListSwipes />
       </main>
       
     </>

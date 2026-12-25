@@ -43,3 +43,8 @@ export async function createPlan(plan) {
     });
     return result;
 }
+
+export async function listSwipes() {
+    const result = await request("/swipes");
+    return result;
+}

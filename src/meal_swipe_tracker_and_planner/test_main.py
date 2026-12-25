@@ -24,6 +24,19 @@ def test_summary(client):
     assert data["dining_dollars_left"] == 288
     assert data["by_location"] == {"Dining Hall": 1}
 
+def test_list_swipes(client):
+    swipe = {"location": "Dining Hall", "is_meal_exchange": False, "is_dining_dollars": False}
+    assert client.post("/swipes", json=swipe).status_code == 201
+
+    res = client.get("/swipes")
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data) == 1
+    assert data[0]["location"] == "Dining Hall"
+    assert data[0]["id"]
+    assert data[0]["timestamp"]
+
+
 def test_missing_swipe(client):
     assert client.get(f"/swipes/{uuid4()}").status_code == 404
 
