@@ -1,0 +1,24 @@
+const API = "http://localhost:8000";
+
+async function request(path, options = {}) {
+    const response = await fetch(`${API}${path}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json"
+        }
+    });
+    if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.status === 204 ? null : response.json();
+}
+
+export async function getSummary() {
+    const result = await request("/summary");
+    return result;
+}
+
+export async function getSwipes() {
+    const result = await request("/swipes");
+    return result;
+}
