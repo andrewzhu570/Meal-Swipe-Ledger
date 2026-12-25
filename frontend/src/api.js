@@ -22,3 +22,8 @@ export async function getSwipes() {
     const result = await request("/swipes");
     return result;
 }
+
+export async function getPlan() {
+    const result = await request("/plan");
+    return result;
+}

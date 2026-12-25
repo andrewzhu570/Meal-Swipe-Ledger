@@ -1,6 +1,7 @@
 import { useState, useEffect} from 'react'
 import { getSummary } from './api';
 import './App.css'
+import SummaryBar from './components/SummaryBar.jsx'
 
 export default function App() {
   const [summary, setSummary] = useState(null);
@@ -11,9 +12,8 @@ export default function App() {
     <>
       <main>
         <h1>Meal Swipe &amp; Dining Ledger</h1>
-        <p>Frontend wired up — ready for api.js and components.</p>
       </main>
-      <pre>{JSON.stringify(summary.dining_dollars, null, 2)}</pre>
+      {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
     </>
     
   );

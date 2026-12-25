@@ -58,6 +58,7 @@ class SwipeResponse(SwipeCreate):
     id: UUID    
 
 class SummaryResponse(BaseModel):
+    name: str | None = None
     semester_cap: int = Field(ge=0)
     swipes_used: int = Field(ge=0)
     dining_dollars: float = Field(ge=0.0)
@@ -184,7 +185,8 @@ async def get_summary(store: StoreDep):
         meal_exchanges_count = len(meal_exchanges),
         by_location = by_location_dict,
         elapsed_weeks = max(weeks, 1),
-        swipes_used = len(swipes)
+        swipes_used = len(swipes),
+        name=store.plan.name
     )
     return summary
     
