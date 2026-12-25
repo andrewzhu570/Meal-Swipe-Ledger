@@ -2,19 +2,35 @@ import { useState, useEffect} from 'react'
 import { getSummary } from './api';
 import './App.css'
 import SummaryBar from './components/SummaryBar.jsx'
+import SwipeForm from './components/SwipeForm.jsx'
 
 export default function App() {
   const [summary, setSummary] = useState(null);
   useEffect(() => {
-    getSummary().then(setSummary).catch(console.error);
+    refreshSummary();
   }, []);
+
+async function refreshSummary() {
+  try {
+    const result = await getSummary();
+    setSummary(result);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+
   return (
     <>
       <main>
         <h1>Meal Swipe &amp; Dining Ledger</h1>
       </main>
       {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
+      <SwipeForm onCreated={refreshSummary} />
     </>
     
   );
 }
+
+
+

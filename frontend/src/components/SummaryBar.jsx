@@ -11,7 +11,9 @@ export default function SummaryBar({ summary }  ) {
             <div>
                 <strong>Dining Dollars Left: </strong>${summary.dining_dollars_left}
             </div>
-    
+            <div>
+                <strong>Weekly Average: </strong>{summary.weekly_avg ?? "-"}
+            </div>
         </section>
     )
 }
