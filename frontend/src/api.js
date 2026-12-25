@@ -23,7 +23,23 @@ export async function getSwipes() {
     return result;
 }
 
+export async function createSwipe(swipe) {
+    const result = await request("/swipes", {
+        method: "POST",
+        body: JSON.stringify(swipe)
+    });
+    return result;
+}
+
 export async function getPlan() {
     const result = await request("/plan");
+    return result;
+}
+
+export async function createPlan(plan) {
+    const result = await request("/plan", {
+        method: "POST",
+        body: JSON.stringify(plan)
+    });
     return result;
 }
