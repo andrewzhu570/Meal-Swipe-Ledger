@@ -38,7 +38,7 @@ export async function getPlan() {
 
 export async function createPlan(plan) {
     const result = await request("/plan", {
-        method: "POST",
+        method: "PUT",
         body: JSON.stringify(plan)
     });
     return result;
