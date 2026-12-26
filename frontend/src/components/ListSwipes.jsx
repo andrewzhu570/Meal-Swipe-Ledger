@@ -70,6 +70,14 @@ export default function ListSwipes({ onUpdated }) {
   }
 
 
+  function formatTimestamp(timestamp) {
+    return new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(timestamp));
+  }
+
+
   return (
     <>
       <button onClick={handleToggleClick}>{isOpen ? 'Close List' : 'List Transactions'}</button>
@@ -116,11 +124,16 @@ export default function ListSwipes({ onUpdated }) {
                   </>
                 ) : (
                   <>
-                    {swipe.location} - {swipe.is_dining_dollars
-                      ? `$${swipe.dining_dollars?.toFixed(2)}`
-                      : swipe.is_meal_exchange ? 'Meal Exchange' : 'Meal Swipe'}
-                    <button type="button" onClick={() => handleEditClick(swipe)}>Edit</button>
-                    <button type="button" onClick={() => handleDeleteClick(swipe.id)}>Delete</button>
+                    <span>
+                      {formatTimestamp(swipe.timestamp)} -{' '}
+                      {swipe.location} - {swipe.is_dining_dollars
+                        ? `$${swipe.dining_dollars?.toFixed(2)}`
+                        : swipe.is_meal_exchange ? 'Meal Exchange' : 'Meal Swipe'}
+                    </span>
+                    <span style={{ marginLeft: '12px' }}>
+                      <button type="button" onClick={() => handleEditClick(swipe)}>Edit</button>{' '}
+                      <button type="button" onClick={() => handleDeleteClick(swipe.id)}>Delete</button>
+                    </span>
                   </>
                 )}
               </li>
