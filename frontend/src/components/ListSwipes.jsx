@@ -47,7 +47,7 @@ export default function ListSwipes({ onUpdated }) {
 
   async function handleDeleteClick(swipeId) {
     try {
-        const result = await deleteSwipe(swipeId)
+        await deleteSwipe(swipeId)
         setSwipes((current) => current.filter((swipe) => swipe.id !== swipeId));
         onUpdated?.();
     } catch (error) {
