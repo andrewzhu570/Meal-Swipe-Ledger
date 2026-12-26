@@ -1,21 +1,39 @@
-export default function SummaryBar({ summary }  ) {
-    return (
-        <section aria-label="Summary">
-            <h2>Summary</h2>
-            <div>
-                <strong>Plan: </strong>{summary.name}
-            </div>
-            <div>
-                <strong>Swipes Remaining: </strong>{summary.swipes_remaining}
-            </div>
-            <div>
-                <strong>Dining Dollars Left: </strong>${summary.dining_dollars_left}
-            </div>
-            <div>
-                <strong>Weekly Average: </strong>{summary.weekly_avg ?? "-"}
-            </div>
-        </section>
-    )
+export default function SummaryBar({ summary }) {
+  return (
+    <section aria-label="Summary" style={{
+      background: '#232d4b',
+      borderTop: '4px solid #e57200',
+      borderRadius: '6px',
+      color: '#fff',
+      padding: '16px',
+      marginBottom: '24px',
+    }}>
+      <h2 style={{ color: '#fff', marginTop: 0 }}>Summary</h2>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gap: '12px',
+        textAlign: 'left',
+      }}>
+        <div>
+          <div style={{ color: '#f6a64a', fontSize: '14px' }}>Plan</div>
+          <strong>{summary.name}</strong>
+        </div>
+        <div>
+          <div style={{ color: '#f6a64a', fontSize: '14px' }}>Swipes Remaining</div>
+          <strong>{summary.swipes_remaining}</strong>
+        </div>
+        <div>
+          <div style={{ color: '#f6a64a', fontSize: '14px' }}>Dining Dollars Left</div>
+          <strong>${summary.dining_dollars_left}</strong>
+        </div>
+        <div>
+          <div style={{ color: '#f6a64a', fontSize: '14px' }}>Weekly Average</div>
+          <strong>{summary.weekly_avg ?? '-'}</strong>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 /**class SummaryResponse(BaseModel):
