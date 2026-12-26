@@ -56,3 +56,11 @@ export async function diningDeposit(deposit) {
     });
     return result;
 }
+
+export async function patchSwipe(swipe_id, swipe) {
+    const result = await request(`/swipes/${swipe_id}`, {
+        method: "PATCH",
+        body: JSON.stringify(swipe)
+    });
+    return result;
+}

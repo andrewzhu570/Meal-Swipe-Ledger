@@ -29,7 +29,7 @@ export default function App() {
         {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
         <SwipeForm onCreated={refreshSummary} />
         <PlanForm onCreated={refreshSummary} />
-        <ListSwipes />
+        <ListSwipes onUpdated={refreshSummary} />
         <DepositDining onCreated={refreshSummary} />
       </main>
       

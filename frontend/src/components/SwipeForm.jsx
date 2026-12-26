@@ -34,7 +34,10 @@ export default function SwipeForm({ onCreated }) {
         <input
           type="checkbox"
           checked={isMealExchange}
-          onChange={(e) => setIsMealExchange(e.target.checked)}
+          onChange={(e) => {
+            setIsMealExchange(e.target.checked);
+            if (e.target.checked) setIsDiningDollars(false);
+          }}
         />
         Meal Exchange
       </label>
@@ -42,7 +45,10 @@ export default function SwipeForm({ onCreated }) {
         <input
           type="checkbox"
           checked={isDiningDollars}
-          onChange={(e) => setIsDiningDollars(e.target.checked)}
+          onChange={(e) => {
+            setIsDiningDollars(e.target.checked);
+            if (e.target.checked) setIsMealExchange(false);
+          }}
         />
         Dining Dollars
       </label>
