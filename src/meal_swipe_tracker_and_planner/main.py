@@ -9,6 +9,13 @@ from pydantic import BaseModel, Field, ValidationError, computed_field, model_va
 from datetime import date, datetime
 from typing import Annotated
 from fastapi import Depends, Header
+from contextlib import asynccontextmanager
+from decimal import Decimal
+from sqlmodel import Session, select, SQLModel
+
+from meal_swipe_tracker_and_planner.models import Plan, Swipe
+from .database import engine, get_db
+
 
 raw_origins = os.getenv(
     "CORS_ALLOW_ORIGINS",
@@ -16,7 +23,14 @@ raw_origins = os.getenv(
 )
 allow_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 
-app = FastAPI(title="Meal Swipe Tracker and Planner")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    SQLModel.metadata.create_all(engine)
+    yield
+
+app = FastAPI(title="Meal Swipe Tracker and Planner", lifespan=lifespan)
+
+SessionDep = Annotated[Session, Depends(get_db)]
 
 app.add_middleware(
     CORSMiddleware,
@@ -104,52 +118,56 @@ async def require_client_version(
 StoreDep = Annotated[LedgerStore, Depends(get_store)]
 ClientVersionDep = Annotated[str | None, Depends(require_client_version)]
 
-@app.get("/plan", response_model=PlanResponse)
-async def get_plan(store: StoreDep):
-    return store.plan
+def require_plan(db: SessionDep) -> Plan:
+    plan = db.exec(select(Plan)).first()
+    if not plan:
+        raise HTTPException(status_code=404, detail="No plan set")
+    return plan
 
+@app.get("/plan", response_model=PlanResponse)
+async def get_plan(db: SessionDep):
+    return require_plan(db)
 
 @app.put("/plan", response_model=PlanResponse)
-async def set_plan(payload: PlanUpdate, store: StoreDep):
-    store.plan = PlanResponse(**payload.model_dump())
-    store.swipes.clear()
-    return store.plan
+async def set_plan(payload: PlanUpdate, db: SessionDep):
+    plan = db.exec(select(Plan)).first()
+    if not plan:
+        plan = Plan(**payload.model_dump())
+        db.add(plan)
+    else:
+        plan.sqlmodel_update(payload.model_dump())
+    db.add(plan)
+    db.commit()
+    db.refresh(plan)
+    return plan
 
 
 
 @app.post("/swipes", response_model=SwipeResponse, status_code=201)
-async def create_swipe(payload: SwipeCreate, store: StoreDep):
-    if not store.plan:
-        raise HTTPException(status_code=400, detail="No plan set")
-    swipe_id = uuid4()
-    created_swipe = SwipeResponse(
-        id=swipe_id,
-        timestamp=datetime.now(ZoneInfo("America/New_York")),
-        location=payload.location,
-        is_meal_exchange=payload.is_meal_exchange,
-        is_dining_dollars=payload.is_dining_dollars,
-        dining_dollars=payload.dining_dollars,
-    )
-    store.swipes[swipe_id] = created_swipe
-    return created_swipe
+async def create_swipe(payload: SwipeCreate, db: SessionDep):
+    swipe = Swipe(**payload.model_dump())
+    db.add(swipe)
+    db.commit()
+    db.refresh(swipe)
+    return swipe
 
 
 @app.get("/swipes", response_model=list[SwipeResponse])
-async def list_swipes(store: StoreDep):
-    return list(store.swipes.values())
+async def list_swipes(db: SessionDep):
+    return db.exec(select(Swipe)).all()
 
 
 @app.get("/swipes/{swipe_id}", response_model=SwipeResponse)
-async def get_swipe(swipe_id: UUID, store: StoreDep):
-    swipe = store.swipes.get(swipe_id)
+async def get_swipe(swipe_id: UUID, db: SessionDep):
+    swipe = db.get(Swipe, swipe_id)
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
     return swipe
 
 
 @app.patch("/swipes/{swipe_id}", response_model=SwipeResponse)
-async def patch_swipe(swipe_id: UUID, payload: SwipePatch, store: StoreDep):
-    swipe = store.swipes.get(swipe_id)
+async def patch_swipe(swipe_id: UUID, payload: SwipePatch, db: SessionDep):
+    swipe = db.get(Swipe, swipe_id)
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
 
@@ -159,48 +177,55 @@ async def patch_swipe(swipe_id: UUID, payload: SwipePatch, store: StoreDep):
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=jsonable_encoder(exc.errors())) from exc
 
-    store.swipes[swipe_id] = updated_swipe
+    db.add(updated_swipe)
+    db.commit()
+    db.refresh(updated_swipe)
     return updated_swipe
 
 @app.post("/dining-deposit", response_model=PlanResponse, status_code=201)
-async def dining_deposit(payload: DiningDeposit, store: StoreDep):
-    if not store.plan:
-        raise HTTPException(status_code=400, detail="No plan set")
-    store.plan.dining_dollars += payload.amount
-    return store.plan
+async def dining_deposit(payload: DiningDeposit, db: SessionDep):
+    plan = require_plan(db)
+    plan.dining_dollars += Decimal(str(payload.amount))
+    db.add(plan)
+    db.commit()
+    db.refresh(plan)
+    return plan
 
 
 
 @app.delete("/swipes/{swipe_id}", status_code=204)
-async def delete_swipe(swipe_id: UUID, store: StoreDep):
-    deleted = store.swipes.pop(swipe_id, None)
-    if deleted is None:
+async def delete_swipe(swipe_id: UUID, db: SessionDep):
+    swipe = db.get(Swipe, swipe_id)
+    if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
+    db.delete(swipe)
+    db.commit()
 
 
 @app.get("/summary", response_model=SummaryResponse)
-async def get_summary(store: StoreDep):
-    entries = list(store.swipes.values())
+async def get_summary(db: SessionDep):
+    plan = require_plan(db)
+    entries = db.exec(select(Swipe)).all()
     swipes = [e for e in entries if not e.is_dining_dollars]
     dining_dollars = [e for e in entries if e.is_dining_dollars]
     meal_exchanges = [e for e in swipes if e.is_meal_exchange]
     dollars_spent = round(sum(e.dining_dollars or 0 for e in dining_dollars if e.dining_dollars is not None), 2)
 
     today = date.today()
-    start = store.plan.semester_start
+    start = plan.semester_start
     weeks = (today - start).days // 7 + 1
     by_location_dict = {}
     for e in swipes:
         by_location_dict[e.location] = by_location_dict.get(e.location, 0) + 1
     summary = SummaryResponse(
-        semester_cap=store.plan.semester_cap,
-        dining_dollars=store.plan.dining_dollars,
+        semester_cap=plan.semester_cap,
+        dining_dollars=plan.dining_dollars,
         dining_dollars_used = dollars_spent,
         meal_exchanges_count = len(meal_exchanges),
         by_location = by_location_dict,
         elapsed_weeks = max(weeks, 1),
         swipes_used = len(swipes),
-        name=store.plan.name
+        name=plan.name
     )
     return summary
     
