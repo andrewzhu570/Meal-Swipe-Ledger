@@ -1,5 +1,5 @@
 import { createSwipe } from '../api';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const LOCATIONS = [
   'O-Hill Dining Hall',
@@ -41,9 +41,34 @@ export default function SwipeForm({ onCreated }) {
   const [isMealExchange, setIsMealExchange] = useState(false);
   const [isDiningDollars, setIsDiningDollars] = useState(false);
   const [diningDollars, setDiningDollars] = useState(null);
+  const [locationSearch, setLocationSearch] = useState('');
+  const [isLocationMenuOpen, setIsLocationMenuOpen] = useState(false);
+  const locationMenuRef = useRef(null);
+
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (!locationMenuRef.current?.contains(event.target)) {
+        setIsLocationMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideClick);
+  }, []);
+
+  const filteredLocations = LOCATIONS.filter((place) =>
+    place.toLowerCase().includes(locationSearch.toLowerCase())
+  );
+
+  function handleLocationSelect(place) {
+    setLocation(place);
+    setLocationSearch(place);
+    setIsLocationMenuOpen(false);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!location) return;
     try {
       await createSwipe({
         location,
@@ -51,6 +76,9 @@ export default function SwipeForm({ onCreated }) {
         is_dining_dollars: isDiningDollars,
         dining_dollars: diningDollars,
       });
+      setLocation('');
+      setLocationSearch('');
+      setIsLocationMenuOpen(false);
       onCreated();
     } catch (error) {
       console.error(error);
@@ -59,24 +87,60 @@ export default function SwipeForm({ onCreated }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <input
-        type="text"
-        value={location}
-        onChange={(e) => setLocation(e.target.value)}
-        placeholder="Location"
-      />
-      <label>
+      <div className="location-combobox" ref={locationMenuRef}>
         <input
-          type="checkbox"
-          checked={isMealExchange}
+          type="text"
+          role="combobox"
+          aria-label="Location"
+          aria-expanded={isLocationMenuOpen}
+          aria-controls="location-options"
+          value={locationSearch}
+          onChange={(e) => {
+            setLocationSearch(e.target.value);
+            setLocation('');
+            setIsLocationMenuOpen(true);
+          }}
+          onFocus={() => setIsLocationMenuOpen(true)}
+          placeholder="Search for a location..."
+          required
+        />
+        {isLocationMenuOpen && (
+          <div
+            id="location-options"
+            className="location-options"
+            role="listbox"
+            aria-label="Locations"
+          >
+            {filteredLocations.length > 0 ? filteredLocations.map((place) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={location === place}
+                className="location-option"
+                key={place}
+                onClick={() => handleLocationSelect(place)}
+              >
+                {place}
+              </button>
+            )) : (
+              <p className="location-empty">No matching locations</p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="swipe-options">
+        <label>
+          <input
+            type="checkbox"
+            checked={isMealExchange}
           onChange={(e) => {
             setIsMealExchange(e.target.checked);
             if (e.target.checked) setIsDiningDollars(false);
           }}
-        />
-        Meal Exchange
-      </label>
-      <label>
+          />
+          Meal Exchange
+        </label>
+        <label>
         <input
           type="checkbox"
           checked={isDiningDollars}
@@ -84,9 +148,10 @@ export default function SwipeForm({ onCreated }) {
             setIsDiningDollars(e.target.checked);
             if (e.target.checked) setIsMealExchange(false);
           }}
-        />
-        Dining Dollars
-      </label>
+          />
+          Dining Dollars
+        </label>
+      </div>
       {isDiningDollars && (
         <input
           type="number"
@@ -95,7 +160,9 @@ export default function SwipeForm({ onCreated }) {
           placeholder="Dining Dollars"
         />
       )}
-      <button type="submit">Create Swipe</button>
+      <div className="swipe-submit">
+        <button type="submit">Create Swipe</button>
+      </div>
     </form>
   );
 }
