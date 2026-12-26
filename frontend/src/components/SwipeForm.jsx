@@ -1,6 +1,41 @@
 import { createSwipe } from '../api';
 import { useState } from 'react';
 
+const LOCATIONS = [
+  'O-Hill Dining Hall',
+  'Newcomb Dining Hall',
+  'Runk Dining Hall',
+  "Jamal's Chicken",
+  "The Halal Shack",
+  "Twisted Tortilla",
+  'Chick-Fil-A',
+  'Subway',
+  'Bento Sushi',
+  'Starbucks', 
+  "Einsteins",
+  "Greenberry's",
+  "Daily Dose",
+  "Rookie's Cafe",
+  "Saxby's",
+  "1819 Supply at Crossroads",
+  "Rising Roll",
+  "Sidley Austin Cafe",
+  "Grit Coffee Roasting Co.",
+  "Food Trucks",
+  "West Range",
+  "1819 Supply at Newcomb", 
+  "The Den",
+  "Gaston's Market",
+  "Whisk",
+  "Bodega", 
+  "Launch", 
+  "1819 Supply at Runk",
+  "Commerce Cafe",
+  "Blenz Bowls",
+  "Damor Chai Cafe",
+  "Beacon Outpost",
+  "Sombrero's at Fine Arts",
+];
 export default function SwipeForm({ onCreated }) {
   const [location, setLocation] = useState('');
   const [isMealExchange, setIsMealExchange] = useState(false);

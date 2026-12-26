@@ -14,9 +14,9 @@ export default function PlanForm({ onCreated }) {
   const [name, setName] = useState('');
   const [semester_start, setSemesterStart] = useState('');
   const [isSet, setIsSet] = useState(false);
+  const [isPlanMenuOpen, setIsPlanMenuOpen] = useState(false);
 
-  async function handlePlanSelect(e) {
-    const selectedName = e.target.value;
+  function handlePlanSelect(selectedName) {
     setName(selectedName);
     const preset = UVA_MEAL_PLANS[selectedName];
     if(preset) {
@@ -34,6 +34,10 @@ export default function PlanForm({ onCreated }) {
       setIsSet(false);
       return;
     }
+    if (!name) {
+      return;
+    }
+
     try {
       await createPlan({
         semester_cap,
@@ -50,25 +54,54 @@ export default function PlanForm({ onCreated }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="plan-form" onSubmit={handleSubmit}>
       {!isSet && (
         <>
-          <select value={name} onChange={handlePlanSelect} required>
-            <option value="">Select a meal plan...</option>
-            {Object.keys(UVA_MEAL_PLANS).map((planName) => (
-              <option key={planName} value={planName}>
-                {planName}
-              </option>
-            ))}
-          </select>
+          <div className="plan-select-label">
+            <span>Meal plan</span>
+            <div className="custom-plan-menu">
+              <button
+                type="button"
+                className="plan-menu-trigger"
+                aria-haspopup="listbox"
+                aria-expanded={isPlanMenuOpen}
+                onClick={() => setIsPlanMenuOpen((isOpen) => !isOpen)}
+              >
+                {name || 'Select a meal plan...'}
+                <span aria-hidden="true">&#9662;</span>
+              </button>
+              {isPlanMenuOpen && (
+                <div className="plan-menu-options" role="listbox" aria-label="Meal plans">
+                  {Object.keys(UVA_MEAL_PLANS).map((planName) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={name === planName}
+                      className="plan-menu-option"
+                      key={planName}
+                      onClick={() => {
+                        handlePlanSelect(planName);
+                        setIsPlanMenuOpen(false);
+                      }}
+                    >
+                      {planName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
 
-          <input
+          <label className="semester-date-label">
+            <span>Semester start</span>
+            <input
             type="date"
             value={semester_start}
             onChange={(e) => setSemesterStart(e.target.value)}
             placeholder="Semester Start"
             required
           />
+          </label>
         </>
       )}
       <button type="submit">

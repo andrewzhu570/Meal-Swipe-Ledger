@@ -6,13 +6,14 @@ export default function SummaryBar({ summary }) {
       borderRadius: '6px',
       color: '#fff',
       padding: '16px',
-      marginBottom: '24px',
+      width: '100%',
+      boxSizing: 'border-box',
     }}>
       <h2 style={{ color: '#fff', marginTop: 0 }}>Summary</h2>
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        gap: '12px',
+        gridTemplateColumns: '1fr',
+        gap: '14px',
         textAlign: 'left',
       }}>
         <div>

@@ -157,3 +157,107 @@ select {
 li {
   margin: 8px 0;
 }
+
+.plan-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.plan-select-label,
+.semester-date-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--uva-blue);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.custom-plan-menu {
+  position: relative;
+  width: 220px;
+}
+
+.plan-menu-trigger {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--uva-blue);
+  font-weight: 600;
+}
+
+.plan-menu-trigger:hover {
+  background: #fff;
+  border-color: var(--uva-orange);
+  color: var(--uva-blue);
+}
+
+.plan-menu-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--uva-blue);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(35, 45, 75, 0.18);
+}
+
+.plan-menu-option {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--uva-blue);
+  text-align: left;
+}
+
+.plan-menu-option:hover,
+.plan-menu-option[aria-selected="true"] {
+  background: var(--uva-blue);
+  color: #fff;
+}
+
+.semester-date-label input {
+  height: 42px;
+  box-sizing: border-box;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  text-align: left;
+}
+
+.summary-sidebar {
+  position: sticky;
+  top: 24px;
+}
+
+.main-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-sidebar {
+    position: static;
+  }
+}

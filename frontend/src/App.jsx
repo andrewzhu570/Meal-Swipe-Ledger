@@ -12,6 +12,7 @@ import Charts from './components/Charts.jsx'
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [swipes, setSwipes] = useState([]);
+  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   useEffect(() => {
     refreshSummary();
   }, []);
@@ -32,12 +33,24 @@ export default function App() {
     <>
       <main>
         <h1>Meal Swipe &amp; Dining Ledger</h1>
-        {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
-        <SwipeForm onCreated={refreshSummary} />
-        <PlanForm onCreated={refreshSummary} />
-        <ListSwipes onUpdated={refreshSummary} />
-        <DepositDining onCreated={refreshSummary} />
-        <Charts swipes={swipes} />
+        <div className="app-layout">
+          <aside className="summary-sidebar">
+            {summary ? <SummaryBar summary={summary} /> : <p>Loading...</p>}
+          </aside>
+          <section className="main-content">
+            <SwipeForm onCreated={refreshSummary} />
+            <PlanForm onCreated={refreshSummary} />
+            <ListSwipes onUpdated={refreshSummary} />
+            <DepositDining onCreated={refreshSummary} />
+            <button
+              type="button"
+              onClick={() => setIsAnalyticsOpen((isOpen) => !isOpen)}
+            >
+              {isAnalyticsOpen ? 'Close Analytics' : 'Analytics'}
+            </button>
+            {isAnalyticsOpen && <Charts swipes={swipes} />}
+          </section>
+        </div>
       </main>
       
     </>
