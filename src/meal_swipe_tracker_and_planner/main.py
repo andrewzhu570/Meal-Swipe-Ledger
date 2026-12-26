@@ -109,6 +109,7 @@ async def get_plan(store: StoreDep):
 @app.put("/plan", response_model=PlanResponse)
 async def set_plan(payload: PlanUpdate, store: StoreDep):
     store.plan = PlanResponse(**payload.model_dump())
+    store.swipes.clear()
     return store.plan
 
 
