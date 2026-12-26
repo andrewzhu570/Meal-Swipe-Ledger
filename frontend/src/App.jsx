@@ -5,6 +5,7 @@ import SummaryBar from './components/SummaryBar.jsx'
 import SwipeForm from './components/SwipeForm.jsx'
 import PlanForm from './components/PlanForm.jsx'
 import ListSwipes from './components/ListSwipes.jsx'
+import DepositDining from './components/DepositDining.jsx'
 
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
         <SwipeForm onCreated={refreshSummary} />
         <PlanForm onCreated={refreshSummary} />
         <ListSwipes />
+        <DepositDining onCreated={refreshSummary} />
       </main>
       
     </>

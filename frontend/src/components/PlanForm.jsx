@@ -61,17 +61,18 @@ export default function PlanForm({ onCreated }) {
               </option>
             ))}
           </select>
-          
+
           <input
             type="date"
             value={semester_start}
             onChange={(e) => setSemesterStart(e.target.value)}
             placeholder="Semester Start"
+            required
           />
         </>
       )}
       <button type="submit">
-        {isSet ? 'Reset Plan' : 'Create Plan'}
+        {isSet ? 'Choose New Plan' : 'Create Plan'}
       </button>
     </form>
   );

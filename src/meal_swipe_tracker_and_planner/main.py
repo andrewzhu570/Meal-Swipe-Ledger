@@ -53,6 +53,9 @@ class SwipePatch(BaseModel):
     is_dining_dollars: bool | None = None
     dining_dollars: float | None = Field(None, ge=0.0)
 
+class DiningDeposit(BaseModel):
+    amount: float = Field(ge=0.0)
+
 class SwipeResponse(SwipeCreate):
     timestamp: datetime
     id: UUID    
@@ -116,6 +119,8 @@ async def set_plan(payload: PlanUpdate, store: StoreDep):
 
 @app.post("/swipes", response_model=SwipeResponse, status_code=201)
 async def create_swipe(payload: SwipeCreate, store: StoreDep):
+    if not store.plan:
+        raise HTTPException(status_code=400, detail="No plan set")
     swipe_id = uuid4()
     created_swipe = SwipeResponse(
         id=swipe_id,
@@ -126,7 +131,7 @@ async def create_swipe(payload: SwipeCreate, store: StoreDep):
         dining_dollars=payload.dining_dollars,
     )
     store.swipes[swipe_id] = created_swipe
-    return created_swipe    
+    return created_swipe
 
 
 @app.get("/swipes", response_model=list[SwipeResponse])
@@ -156,6 +161,14 @@ async def patch_swipe(swipe_id: UUID, payload: SwipePatch, store: StoreDep):
 
     store.swipes[swipe_id] = updated_swipe
     return updated_swipe
+
+@app.post("/dining-deposit", response_model=PlanResponse, status_code=201)
+async def dining_deposit(payload: DiningDeposit, store: StoreDep):
+    if not store.plan:
+        raise HTTPException(status_code=400, detail="No plan set")
+    store.plan.dining_dollars += payload.amount
+    return store.plan
+
 
 
 @app.delete("/swipes/{swipe_id}", status_code=204)

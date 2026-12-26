@@ -48,3 +48,11 @@ export async function listSwipes() {
     const result = await request("/swipes");
     return result;
 }
+
+export async function diningDeposit(deposit) {
+    const result = await request("/dining-deposit", {
+        method: "POST",
+        body: JSON.stringify(deposit)
+    });
+    return result;
+}
