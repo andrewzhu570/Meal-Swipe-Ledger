@@ -1,4 +1,4 @@
-import { listSwipes, patchSwipe } from '../api';
+import { listSwipes, patchSwipe, deleteSwipe} from '../api';
 import { useState } from 'react';
 
 
@@ -45,6 +45,16 @@ export default function ListSwipes({ onUpdated }) {
     }
   }
 
+  async function handleDeleteClick(swipeId) {
+    try {
+        const result = await deleteSwipe(swipeId)
+        setSwipes((current) => current.filter((swipe) => swipe.id !== swipeId));
+        onUpdated?.();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   async function handleToggleClick() {
     if(isOpen) {
         setIsOpen(false);
@@ -62,7 +72,7 @@ export default function ListSwipes({ onUpdated }) {
 
   return (
     <>
-      <button onClick={handleToggleClick}>{isOpen ? 'Close List' : 'List Swipes'}</button>
+      <button onClick={handleToggleClick}>{isOpen ? 'Close List' : 'List Transactions'}</button>
         {isOpen && (
           <ul>
             {swipes.map((swipe) => (
@@ -78,10 +88,7 @@ export default function ListSwipes({ onUpdated }) {
                       <input
                         type="checkbox"
                         checked={editIsMealExchange}
-                        onChange={(e) => {
-                          setEditIsMealExchange(e.target.checked);
-                          if (e.target.checked) setEditIsDiningDollars(false);
-                        }}
+                        onChange={(e) => setEditIsMealExchange(e.target.checked)}
                       />
                       Meal Exchange
                     </label>
@@ -89,10 +96,7 @@ export default function ListSwipes({ onUpdated }) {
                       <input
                         type="checkbox"
                         checked={editIsDiningDollars}
-                        onChange={(e) => {
-                          setEditIsDiningDollars(e.target.checked);
-                          if (e.target.checked) setEditIsMealExchange(false);
-                        }}
+                        onChange={(e) => setEditIsDiningDollars(e.target.checked)}
                       />
                       Dining Dollars
                     </label>
@@ -116,6 +120,7 @@ export default function ListSwipes({ onUpdated }) {
                       ? `$${swipe.dining_dollars?.toFixed(2)}`
                       : swipe.is_meal_exchange ? 'Meal Exchange' : 'Meal Swipe'}
                     <button type="button" onClick={() => handleEditClick(swipe)}>Edit</button>
+                    <button type="button" onClick={() => handleDeleteClick(swipe.id)}>Delete</button>
                   </>
                 )}
               </li>

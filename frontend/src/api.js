@@ -64,3 +64,10 @@ export async function patchSwipe(swipe_id, swipe) {
     });
     return result;
 }
+
+export async function deleteSwipe(swipe_id) {
+    const result = await request(`/swipes/${swipe_id}`, {
+        method: "DELETE"
+    });
+    return result;
+}
