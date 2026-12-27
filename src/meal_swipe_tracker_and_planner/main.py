@@ -1,6 +1,5 @@
 import os
-from uuid import UUID, uuid4
-from dataclasses import dataclass, field
+from uuid import UUID
 from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -8,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, computed_field, model_validator
 from datetime import date, datetime
 from typing import Annotated
-from fastapi import Depends, Header
+from fastapi import Depends
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from sqlalchemy import delete
@@ -103,13 +102,6 @@ class SummaryResponse(BaseModel):
         return round(max(self.dining_dollars - self.dining_dollars_used, 0.0), 2)
 
 
-
-async def require_client_version(
-    x_client_version: Annotated[str | None, Header()] = None,
-) -> str | None:
-    return x_client_version
-
-ClientVersionDep = Annotated[str | None, Depends(require_client_version)]
 
 def require_plan(db: SessionDep) -> Plan:
     plan = db.exec(select(Plan)).first()

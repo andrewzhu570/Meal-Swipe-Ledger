@@ -3,8 +3,7 @@ import { useState } from 'react';
 
 const UVA_MEAL_PLANS = {
   'Block 160': { semester_cap: 160, dining_dollars: 300 },
-  'Block 120': { semester_cap: 120, dining_dollars: 300 },
-  'Block 80': { semester_cap: 80, dining_dollars: 300 },
+  'Block 100': { semester_cap: 100, dining_dollars: 300 },
   'Block 50': { semester_cap: 50, dining_dollars: 300 },
 };
 
@@ -37,7 +36,9 @@ export default function PlanForm({ onCreated }) {
     if (!name) {
       return;
     }
-
+    if (!window.confirm('Saving a plan deletes all logged swipes. Continue?')) {
+      return;
+    }
     try {
       await createPlan({
         semester_cap,
