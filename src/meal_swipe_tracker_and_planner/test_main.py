@@ -30,6 +30,7 @@ def client(monkeypatch):
             name="Block 160",
             semester_cap=160,
             semester_start=date(2026, 8, 25),
+            semester_end=date(2026, 12, 31),
             dining_dollars=Decimal("300.00"),
         ))
         session.commit()
@@ -119,6 +120,7 @@ def test_put_plan_updates_summary(client):
             "dining_dollars": 150.0,
             "name": "Block 100",
             "semester_start": "2026-08-25",
+            "semester_end": "2026-12-31",
         },
     )
     assert put_res.status_code == 200
@@ -142,6 +144,7 @@ def test_put_plan_clears_existing_swipes(client):
             "dining_dollars": 150.0,
             "name": "New Semester",
             "semester_start": "2026-08-25",
+            "semester_end": "2026-12-31",
         },
     )
     assert plan_res.status_code == 200
@@ -152,3 +155,27 @@ def test_put_plan_clears_existing_swipes(client):
     assert summary["swipes_used"] == 0
     assert summary["swipes_remaining"] == 100
     assert summary["by_location"] == {}
+
+
+def test_summary_weekly_swipes_left_never_goes_negative(client):
+    plan_res = client.put(
+        "/plan",
+        json={
+            "semester_cap": 0,
+            "dining_dollars": 150.0,
+            "name": "No Swipes",
+            "semester_start": "2026-08-25",
+            "semester_end": "2026-12-31",
+        },
+    )
+    assert plan_res.status_code == 200
+
+    swipe_res = client.post(
+        "/swipes",
+        json={"location": "Dining Hall", "is_meal_exchange": False, "is_dining_dollars": False},
+    )
+    assert swipe_res.status_code == 201
+
+    summary_res = client.get("/summary")
+    assert summary_res.status_code == 200
+    assert summary_res.json()["swipes_per_week_left"] == 0

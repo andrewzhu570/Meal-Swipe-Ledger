@@ -20,6 +20,7 @@ class Plan(SQLModel, table=True):
     name: str | None = None
     semester_cap: int
     semester_start: date
+    semester_end: date
     dining_dollars: Decimal = Field(ge=0.0)
 
 

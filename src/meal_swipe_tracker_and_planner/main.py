@@ -44,7 +44,8 @@ class PlanUpdate(BaseModel):
     semester_cap: int = Field(ge=0)
     dining_dollars: float = Field(ge=0.0)
     name: str | None = None
-    semester_start: date = date(2026, 8, 25)
+    semester_start: date 
+    semester_end: date 
 
 class PlanResponse(PlanUpdate):
     pass
@@ -85,6 +86,7 @@ class SummaryResponse(BaseModel):
     by_location: dict[str, int] = Field(default_factory=dict)
     meal_exchanges_count: int = Field(ge=0)
     elapsed_weeks: int = Field(ge=0)
+    swipes_per_week_left: float = Field(ge=0.0)
 
     @computed_field
     @property
@@ -199,7 +201,11 @@ async def get_summary(db: SessionDep):
 
     today = date.today()
     start = plan.semester_start
+    end = plan.semester_end
     weeks = (today - start).days // 7 + 1
+    weeks_remaining = (end - today).days // 7 + 1
+    swipes_remaining = max(plan.semester_cap - len(swipes), 0)
+    swipes_per_week = swipes_remaining / weeks_remaining if weeks_remaining > 0 else 0
     by_location_dict = {}
     for e in swipes:
         by_location_dict[e.location] = by_location_dict.get(e.location, 0) + 1
@@ -211,7 +217,8 @@ async def get_summary(db: SessionDep):
         by_location = by_location_dict,
         elapsed_weeks = max(weeks, 1),
         swipes_used = len(swipes),
-        name=plan.name
+        name=plan.name,
+        swipes_per_week_left = swipes_per_week,
     )
     return summary
     

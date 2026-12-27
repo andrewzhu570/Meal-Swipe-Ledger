@@ -40,7 +40,7 @@ export default function SwipeForm({ onCreated }) {
   const [location, setLocation] = useState('');
   const [isMealExchange, setIsMealExchange] = useState(false);
   const [isDiningDollars, setIsDiningDollars] = useState(false);
-  const [diningDollars, setDiningDollars] = useState(null);
+  const [diningDollars, setDiningDollars] = useState('');
   const [locationSearch, setLocationSearch] = useState('');
   const [isLocationMenuOpen, setIsLocationMenuOpen] = useState(false);
   const locationMenuRef = useRef(null);
@@ -68,20 +68,20 @@ export default function SwipeForm({ onCreated }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!location) return;
+    if (!location || (isDiningDollars && diningDollars === '')) return;
     try {
       await createSwipe({
         location,
         is_meal_exchange: isMealExchange,
         is_dining_dollars: isDiningDollars,
-        dining_dollars: diningDollars,
+        dining_dollars: isDiningDollars ? Number(diningDollars) : null,
       });
       setLocation('');
       setLocationSearch('');
       setIsLocationMenuOpen(false);
       setIsMealExchange(false);
       setIsDiningDollars(false);
-      setDiningDollars(null);
+      setDiningDollars('');
       onCreated();
     } catch (error) {
       console.error(error);
@@ -159,8 +159,11 @@ export default function SwipeForm({ onCreated }) {
         <input
           type="number"
           value={diningDollars}
-          onChange={(e) => setDiningDollars(parseFloat(e.target.value))}
+          onChange={(e) => setDiningDollars(e.target.value)}
           placeholder="Dining Dollars"
+          min="0"
+          step="0.01"
+          required
         />
       )}
       <div className="swipe-submit">

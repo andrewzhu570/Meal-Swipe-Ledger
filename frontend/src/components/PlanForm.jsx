@@ -12,7 +12,9 @@ export default function PlanForm({ onCreated }) {
   const [dining_dollars, setDiningDollars] = useState('');
   const [name, setName] = useState('');
   const [semester_start, setSemesterStart] = useState('');
+  const [semester_end, setSemesterEnd] = useState('');
   const [isSet, setIsSet] = useState(false);
+  const [isChangingPlan, setIsChangingPlan] = useState(false);
   const [isPlanMenuOpen, setIsPlanMenuOpen] = useState(false);
 
   function handlePlanSelect(selectedName) {
@@ -31,12 +33,18 @@ export default function PlanForm({ onCreated }) {
     e.preventDefault();
     if(isSet) {
       setIsSet(false);
+      setIsChangingPlan(true);
       return;
     }
     if (!name) {
       return;
     }
     if (!window.confirm('Saving a plan deletes all logged swipes. Continue?')) {
+      setIsPlanMenuOpen(false);
+      if (isChangingPlan) {
+        setIsSet(true);
+        setIsChangingPlan(false);
+      }
       return;
     }
     try {
@@ -44,9 +52,11 @@ export default function PlanForm({ onCreated }) {
         semester_cap,
         dining_dollars,
         name,
-        semester_start
+        semester_start,
+        semester_end
       });
       setIsSet(true);
+      setIsChangingPlan(false);
       
       onCreated();
     } catch (error) {
@@ -103,6 +113,17 @@ export default function PlanForm({ onCreated }) {
             required
           />
           </label>
+          <label className="semester-date-label">
+            <span>Semester End</span>
+            <input
+            type="date"
+            value={semester_end}
+            onChange={(e) => setSemesterEnd(e.target.value)}
+            placeholder="Semester End"
+            required
+          />
+          </label>
+
         </>
       )}
       <button type="submit">

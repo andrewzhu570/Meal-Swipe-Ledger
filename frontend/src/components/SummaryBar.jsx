@@ -32,6 +32,10 @@ export default function SummaryBar({ summary }) {
           <div style={{ color: '#f6a64a', fontSize: '14px' }}>Weekly Average</div>
           <strong>{summary.weekly_avg ?? '-'}</strong>
         </div>
+         <div>
+          <div style={{ color: '#f6a64a', fontSize: '14px' }}>Swipes Per Week Left</div>
+          <strong>{summary.swipes_per_week_left ?? '-'}</strong>
+        </div>
       </div>
     </section>
   );
