@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import Depends, Header
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from sqlalchemy import delete
 from sqlmodel import Session, select, SQLModel
 
 from meal_swipe_tracker_and_planner.models import Plan, Swipe
@@ -57,6 +58,8 @@ class SwipeCreate(BaseModel):
 
     @model_validator(mode="after")
     def check_amount(self):
+        if self.is_meal_exchange and self.is_dining_dollars:
+            raise ValueError("meal exchange and dining dollars cannot both be selected")
         if self.is_dining_dollars and self.dining_dollars is None:
             raise ValueError("dining_dollars is required for a dining dollar purchase")
         return self
@@ -99,23 +102,13 @@ class SummaryResponse(BaseModel):
     def dining_dollars_left(self) -> float:
         return round(max(self.dining_dollars - self.dining_dollars_used, 0.0), 2)
 
-@dataclass
-class LedgerStore:
-    plan: PlanResponse = field(default_factory=lambda:PlanResponse(semester_cap=160, name="Block 160", dining_dollars=300))
-    swipes: dict[UUID, SwipeResponse] = field(default_factory=dict)
 
-STORE = LedgerStore()
-
-def get_store() -> LedgerStore:
-    return STORE
 
 async def require_client_version(
     x_client_version: Annotated[str | None, Header()] = None,
 ) -> str | None:
     return x_client_version
 
-
-StoreDep = Annotated[LedgerStore, Depends(get_store)]
 ClientVersionDep = Annotated[str | None, Depends(require_client_version)]
 
 def require_plan(db: SessionDep) -> Plan:
@@ -136,6 +129,7 @@ async def set_plan(payload: PlanUpdate, db: SessionDep):
         db.add(plan)
     else:
         plan.sqlmodel_update(payload.model_dump())
+    db.exec(delete(Swipe))
     db.add(plan)
     db.commit()
     db.refresh(plan)
@@ -176,11 +170,11 @@ async def patch_swipe(swipe_id: UUID, payload: SwipePatch, db: SessionDep):
         updated_swipe = SwipeResponse.model_validate(merged)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=jsonable_encoder(exc.errors())) from exc
-
-    db.add(updated_swipe)
+    swipe.sqlmodel_update(updated_swipe.model_dump(exclude={"id", "timestamp"}))
+    db.add(swipe)
     db.commit()
-    db.refresh(updated_swipe)
-    return updated_swipe
+    db.refresh(swipe)
+    return swipe
 
 @app.post("/dining-deposit", response_model=PlanResponse, status_code=201)
 async def dining_deposit(payload: DiningDeposit, db: SessionDep):

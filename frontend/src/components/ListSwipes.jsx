@@ -96,7 +96,10 @@ export default function ListSwipes({ onUpdated }) {
                       <input
                         type="checkbox"
                         checked={editIsMealExchange}
-                        onChange={(e) => setEditIsMealExchange(e.target.checked)}
+                        onChange={(e) => {
+                          setEditIsMealExchange(e.target.checked);
+                          if (e.target.checked) setEditIsDiningDollars(false);
+                        }}
                       />
                       Meal Exchange
                     </label>
@@ -104,7 +107,10 @@ export default function ListSwipes({ onUpdated }) {
                       <input
                         type="checkbox"
                         checked={editIsDiningDollars}
-                        onChange={(e) => setEditIsDiningDollars(e.target.checked)}
+                        onChange={(e) => {
+                          setEditIsDiningDollars(e.target.checked);
+                          if (e.target.checked) setEditIsMealExchange(false);
+                        }}
                       />
                       Dining Dollars
                     </label>

@@ -1,14 +1,45 @@
 from uuid import uuid4
+from decimal import Decimal
+from datetime import date
+from importlib import import_module
 import pytest
 from fastapi.testclient import TestClient
-from meal_swipe_tracker_and_planner.main import app, get_store, LedgerStore
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, Session, create_engine
+from meal_swipe_tracker_and_planner.models import Plan
+
+main = import_module("meal_swipe_tracker_and_planner.main")
 
 @pytest.fixture
-def client():
-    store = LedgerStore()  # fresh data for each test
-    app.dependency_overrides[get_store] = lambda: store
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+def client(monkeypatch):
+    test_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    monkeypatch.setattr(main, "engine", test_engine)
+
+    def override_get_db():
+        with Session(test_engine) as session:
+            yield session
+
+    main.app.dependency_overrides[main.get_db] = override_get_db
+    SQLModel.metadata.create_all(test_engine)
+    with Session(test_engine) as session:
+        session.add(Plan(
+            name="Block 160",
+            semester_cap=160,
+            semester_start=date(2026, 8, 25),
+            dining_dollars=Decimal("300.00"),
+        ))
+        session.commit()
+
+    try:
+        with TestClient(main.app) as test_client:
+            yield test_client
+    finally:
+        main.app.dependency_overrides.clear()
+        test_engine.dispose()
 
 def test_summary(client):
     swipe = {"location": "Dining Hall", "is_meal_exchange": False, "is_dining_dollars": False}
@@ -66,6 +97,20 @@ def test_patch_swipe_invalid_dining_dollars(client):
     assert patch_res.status_code == 422
 
 
+def test_patch_swipe_rejects_meal_exchange_and_dining_dollars(client):
+    res = client.post(
+        "/swipes",
+        json={"location": "The Den", "is_meal_exchange": False, "is_dining_dollars": False},
+    )
+    swipe_id = res.json()["id"]
+
+    patch_res = client.patch(
+        f"/swipes/{swipe_id}",
+        json={"is_meal_exchange": True, "is_dining_dollars": True},
+    )
+    assert patch_res.status_code == 422
+
+
 def test_put_plan_updates_summary(client):
     put_res = client.put(
         "/plan",
@@ -81,3 +126,29 @@ def test_put_plan_updates_summary(client):
     summary = client.get("/summary").json()
     assert summary["swipes_remaining"] == 100
     assert summary["dining_dollars_left"] == 150.0
+
+
+def test_put_plan_clears_existing_swipes(client):
+    swipe_res = client.post(
+        "/swipes",
+        json={"location": "Dining Hall", "is_meal_exchange": False, "is_dining_dollars": False},
+    )
+    assert swipe_res.status_code == 201
+
+    plan_res = client.put(
+        "/plan",
+        json={
+            "semester_cap": 100,
+            "dining_dollars": 150.0,
+            "name": "New Semester",
+            "semester_start": "2026-08-25",
+        },
+    )
+    assert plan_res.status_code == 200
+    assert client.get("/swipes").json() == []
+
+    summary = client.get("/summary").json()
+    assert summary["name"] == "New Semester"
+    assert summary["swipes_used"] == 0
+    assert summary["swipes_remaining"] == 100
+    assert summary["by_location"] == {}

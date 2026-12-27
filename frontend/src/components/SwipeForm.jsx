@@ -79,6 +79,9 @@ export default function SwipeForm({ onCreated }) {
       setLocation('');
       setLocationSearch('');
       setIsLocationMenuOpen(false);
+      setIsMealExchange(false);
+      setIsDiningDollars(false);
+      setDiningDollars(null);
       onCreated();
     } catch (error) {
       console.error(error);
