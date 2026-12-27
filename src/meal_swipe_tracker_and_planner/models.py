@@ -2,6 +2,7 @@ from sqlmodel import DateTime, SQLModel, Field
 from uuid import UUID, uuid4
 from datetime import datetime, date
 from zoneinfo import ZoneInfo
+from decimal import Decimal
 
 class Swipe(SQLModel, table=True):
     location: str 
@@ -19,7 +20,7 @@ class Plan(SQLModel, table=True):
     name: str | None = None
     semester_cap: int
     semester_start: date
-    dining_dollars: float | None = Field(None, ge=0.0)
+    dining_dollars: Decimal = Field(ge=0.0)
 
 
 if __name__ == "__main__": 
