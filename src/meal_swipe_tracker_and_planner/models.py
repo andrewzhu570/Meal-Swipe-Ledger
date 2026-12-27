@@ -23,6 +23,10 @@ class Plan(SQLModel, table=True):
     semester_end: date
     dining_dollars: Decimal = Field(ge=0.0)
 
+class Users(SQLModel, table=True):
+    id: UUID = Field(default_factory=uuid4, primary_key = True)
+    email: str
+    password_hash: str
 
 if __name__ == "__main__": 
     from .database import engine

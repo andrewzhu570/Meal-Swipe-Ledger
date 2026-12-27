@@ -205,7 +205,7 @@ async def get_summary(db: SessionDep):
     weeks = (today - start).days // 7 + 1
     weeks_remaining = (end - today).days // 7 + 1
     swipes_remaining = max(plan.semester_cap - len(swipes), 0)
-    swipes_per_week = swipes_remaining / weeks_remaining if weeks_remaining > 0 else 0
+    swipes_per_week = round((swipes_remaining / weeks_remaining if weeks_remaining > 0 else 0), 2)
     by_location_dict = {}
     for e in swipes:
         by_location_dict[e.location] = by_location_dict.get(e.location, 0) + 1
