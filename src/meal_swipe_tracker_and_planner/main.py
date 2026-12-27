@@ -47,6 +47,12 @@ class PlanUpdate(BaseModel):
     semester_start: date 
     semester_end: date 
 
+    @model_validator(mode="after")
+    def check_semester_dates(self):
+        if self.semester_end < self.semester_start:
+            raise ValueError("semester_end must be on or after semester_start")
+        return self
+
 class PlanResponse(PlanUpdate):
     pass
 
@@ -110,6 +116,22 @@ def require_plan(db: SessionDep) -> Plan:
     if not plan:
         raise HTTPException(status_code=404, detail="No plan set")
     return plan
+
+
+def semester_week_counts(start: date, end: date, today: date) -> tuple[int, int]:
+    if today < start:
+        elapsed_weeks = 0
+    else:
+        elapsed_through = min(today, end)
+        elapsed_weeks = (elapsed_through - start).days // 7 + 1
+
+    if today > end:
+        remaining_weeks = 0
+    else:
+        remaining_from = max(today, start)
+        remaining_weeks = (end - remaining_from).days // 7 + 1
+
+    return elapsed_weeks, remaining_weeks
 
 @app.get("/plan", response_model=PlanResponse)
 async def get_plan(db: SessionDep):
@@ -199,11 +221,10 @@ async def get_summary(db: SessionDep):
     meal_exchanges = [e for e in swipes if e.is_meal_exchange]
     dollars_spent = round(sum(e.dining_dollars or 0 for e in dining_dollars if e.dining_dollars is not None), 2)
 
-    today = date.today()
+    today = datetime.now(ZoneInfo("America/New_York")).date()
     start = plan.semester_start
     end = plan.semester_end
-    weeks = (today - start).days // 7 + 1
-    weeks_remaining = (end - today).days // 7 + 1
+    elapsed_weeks, weeks_remaining = semester_week_counts(start, end, today)
     swipes_remaining = max(plan.semester_cap - len(swipes), 0)
     swipes_per_week = round((swipes_remaining / weeks_remaining if weeks_remaining > 0 else 0), 2)
     by_location_dict = {}
@@ -215,7 +236,7 @@ async def get_summary(db: SessionDep):
         dining_dollars_used = dollars_spent,
         meal_exchanges_count = len(meal_exchanges),
         by_location = by_location_dict,
-        elapsed_weeks = max(weeks, 1),
+        elapsed_weeks = elapsed_weeks,
         swipes_used = len(swipes),
         name=plan.name,
         swipes_per_week_left = swipes_per_week,

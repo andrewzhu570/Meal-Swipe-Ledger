@@ -1,6 +1,6 @@
 from uuid import uuid4
 from decimal import Decimal
-from datetime import date
+from datetime import date, timedelta
 from importlib import import_module
 import pytest
 from fastapi.testclient import TestClient
@@ -179,3 +179,27 @@ def test_summary_weekly_swipes_left_never_goes_negative(client):
     summary_res = client.get("/summary")
     assert summary_res.status_code == 200
     assert summary_res.json()["swipes_per_week_left"] == 0
+
+
+def test_semester_week_counts_stay_within_semester_dates():
+    start = date(2026, 8, 25)
+    end = date(2026, 12, 31)
+
+    assert main.semester_week_counts(start, end, start - timedelta(days=1)) == (0, 19)
+    assert main.semester_week_counts(start, end, start) == (1, 19)
+    assert main.semester_week_counts(start, end, end) == (19, 1)
+    assert main.semester_week_counts(start, end, end + timedelta(days=1)) == (19, 0)
+
+
+def test_put_plan_rejects_end_before_start(client):
+    response = client.put(
+        "/plan",
+        json={
+            "semester_cap": 100,
+            "dining_dollars": 150.0,
+            "name": "Invalid Dates",
+            "semester_start": "2026-12-31",
+            "semester_end": "2026-12-30",
+        },
+    )
+    assert response.status_code == 422

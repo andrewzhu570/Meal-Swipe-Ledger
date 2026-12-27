@@ -9,7 +9,7 @@ export function buildSpendingTrendData(swipes = []) {
   const countByDate = {};
 
   for (const swipe of swipes) {
-    if (!swipe?.timestamp) continue;
+    if (!swipe?.timestamp || swipe.is_dining_dollars) continue;
     const dateKey = estDate.format(new Date(swipe.timestamp));
     countByDate[dateKey] = (countByDate[dateKey] || 0) + 1;
   }
