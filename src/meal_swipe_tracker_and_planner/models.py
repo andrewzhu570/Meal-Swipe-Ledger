@@ -14,6 +14,7 @@ class Swipe(SQLModel, table=True):
     is_meal_exchange: bool | None = None
     is_dining_dollars: bool | None = None
     dining_dollars: float | None = Field(None, ge=0.0)
+    user_id: UUID | None = Field(None, foreign_key="Users.id")
 
 class Plan(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key = True)
@@ -22,6 +23,7 @@ class Plan(SQLModel, table=True):
     semester_start: date
     semester_end: date
     dining_dollars: Decimal = Field(ge=0.0)
+    user_id: UUID | None = Field(None, foreign_key="Users.id")
 
 class Users(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key = True)
