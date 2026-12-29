@@ -2,12 +2,15 @@ from datetime import datetime, timezone, timedelta
 import os
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Response, status, Depends
 import jwt
 from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, EmailStr
 from .database import get_db
+from typing import Annotated
+from sqlalchemy.orm import Session
 from .models import User
+
 
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -82,3 +85,5 @@ def clear_auth_cookie(response: Response, *, is_prod: bool) -> None:
         path="/"
     )
 
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, response: Response, db = Annotated[Session, Depends(get_db)]):
