@@ -1,8 +1,9 @@
 from datetime import datetime, timezone, timedelta
 import os
+import select
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Response, status, Depends
+from fastapi import APIRouter, Response, status, Depends, HTTPException
 import jwt
 from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -31,6 +32,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY")
 ALGORITHM = "HS256"
 COOKIE_NAME = "ledger_session"
 TOKEN_EXPIRATION = 7
+IS_PROD = os.getenv("ENV", "development") == "production"
 
 
 if not SECRET_KEY:
@@ -86,4 +88,34 @@ def clear_auth_cookie(response: Response, *, is_prod: bool) -> None:
     )
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, response: Response, db = Annotated[Session, Depends(get_db)]):
+def register(payload: RegisterRequest, response: Response, db = Annotated[Session, Depends(get_db)]) -> User:
+    email = payload.email.strip().lower()
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
+    user = User(
+        email=email,
+        password=hash_password(payload.password)
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id)
+    set_auth_cookie(response, token, is_prod=IS_PROD)
+    return user
+
+@router.post("/login", response_model=UserOut)
+def login(payload: LoginRequest, response: Response, db = Annotated[Session, Depends(get_db)]) -> User:
+    email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if not user or not verify_password(payload.password, user.password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+
+    token = create_access_token(user.id)
+    set_auth_cookie(response, token, is_prod=IS_PROD)
+    return user
+
+@router.post("/logout")
+def logout(response: Response) -> None:
+    clear_auth_cookie(response, is_prod=IS_PROD)
