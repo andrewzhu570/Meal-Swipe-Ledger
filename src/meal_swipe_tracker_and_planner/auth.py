@@ -3,7 +3,7 @@ import os
 import select
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Response, status, Depends, HTTPException
+from fastapi import APIRouter, Request, Response, status, Depends, HTTPException
 import jwt
 from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -11,6 +11,7 @@ from .database import get_db
 from typing import Annotated
 from sqlalchemy.orm import Session
 from .models import User
+from sqlmodel import select
 
 
 class RegisterRequest(BaseModel):
@@ -87,6 +88,29 @@ def clear_auth_cookie(response: Response, *, is_prod: bool) -> None:
         path="/"
     )
 
+def get_current_user(request: Request, db = Annotated[Session, Depends(get_db)]) -> User:
+    token = request.cookies.get(COOKIE_NAME)
+
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+
+    subject = decode_access_token(token)
+    if not subject:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    
+    try:
+        user_id = int(subject)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    user = db.scalar(select(User).where(User.id == user_id))
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    return user
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+   
+
+
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, response: Response, db = Annotated[Session, Depends(get_db)]) -> User:
     email = payload.email.strip().lower()
@@ -119,3 +143,7 @@ def login(payload: LoginRequest, response: Response, db = Annotated[Session, Dep
 @router.post("/logout")
 def logout(response: Response) -> None:
     clear_auth_cookie(response, is_prod=IS_PROD)
+
+@router.get("/me", response_model=UserOut)
+def me(current_user: CurrentUser) -> User:
+    return current_user

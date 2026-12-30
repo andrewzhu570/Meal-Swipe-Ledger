@@ -25,7 +25,7 @@ class Plan(SQLModel, table=True):
     dining_dollars: Decimal = Field(ge=0.0)
     user_id: UUID | None = Field(None, foreign_key="users.id")
 
-class Users(SQLModel, table=True):
+class User(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key = True)
     email: str = Field(unique=True, index=True)
     password_hash: str
