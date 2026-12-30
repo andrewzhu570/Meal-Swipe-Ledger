@@ -12,6 +12,8 @@ from contextlib import asynccontextmanager
 from decimal import Decimal
 from sqlalchemy import delete
 from sqlmodel import Session, select, SQLModel
+from .auth import router as auth_router, CurrentUser
+from .models import User
 
 from meal_swipe_tracker_and_planner.models import Plan, Swipe
 from .database import engine, get_db
@@ -29,6 +31,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="Meal Swipe Tracker and Planner", lifespan=lifespan)
+app.include_router(auth_router)
 
 SessionDep = Annotated[Session, Depends(get_db)]
 
@@ -111,8 +114,8 @@ class SummaryResponse(BaseModel):
 
 
 
-def require_plan(db: SessionDep) -> Plan:
-    plan = db.exec(select(Plan)).first()
+def require_plan(db: SessionDep, user: User) -> Plan:
+    plan = db.exec(select(Plan).where(Plan.user_id == user.id)).first()
     if not plan:
         raise HTTPException(status_code=404, detail="No plan set")
     return plan
@@ -134,18 +137,18 @@ def semester_week_counts(start: date, end: date, today: date) -> tuple[int, int]
     return elapsed_weeks, remaining_weeks
 
 @app.get("/plan", response_model=PlanResponse)
-async def get_plan(db: SessionDep):
-    return require_plan(db)
+async def get_plan(db: SessionDep, user: CurrentUser):
+    return require_plan(db, user)
 
 @app.put("/plan", response_model=PlanResponse)
-async def set_plan(payload: PlanUpdate, db: SessionDep):
-    plan = db.exec(select(Plan)).first()
+async def set_plan(payload: PlanUpdate, db: SessionDep, user: CurrentUser):
+    plan = db.exec(select(Plan).where(Plan.user_id == user.id)).first()
     if not plan:
-        plan = Plan(**payload.model_dump())
+        plan = Plan(**payload.model_dump(), user_id=user.id)
         db.add(plan)
     else:
         plan.sqlmodel_update(payload.model_dump())
-    db.exec(delete(Swipe))
+    db.exec(delete(Swipe).where(Swipe.user_id == user.id))
     db.add(plan)
     db.commit()
     db.refresh(plan)
@@ -154,8 +157,8 @@ async def set_plan(payload: PlanUpdate, db: SessionDep):
 
 
 @app.post("/swipes", response_model=SwipeResponse, status_code=201)
-async def create_swipe(payload: SwipeCreate, db: SessionDep):
-    swipe = Swipe(**payload.model_dump())
+async def create_swipe(payload: SwipeCreate, db: SessionDep, user: CurrentUser):
+    swipe = Swipe(**payload.model_dump(), user_id=user.id)
     db.add(swipe)
     db.commit()
     db.refresh(swipe)
@@ -163,21 +166,21 @@ async def create_swipe(payload: SwipeCreate, db: SessionDep):
 
 
 @app.get("/swipes", response_model=list[SwipeResponse])
-async def list_swipes(db: SessionDep):
-    return db.exec(select(Swipe)).all()
+async def list_swipes(db: SessionDep, user: CurrentUser):
+    return db.exec(select(Swipe).where(Swipe.user_id == user.id)).all()
 
 
 @app.get("/swipes/{swipe_id}", response_model=SwipeResponse)
-async def get_swipe(swipe_id: UUID, db: SessionDep):
-    swipe = db.get(Swipe, swipe_id)
+async def get_swipe(swipe_id: UUID, db: SessionDep, user: CurrentUser):
+    swipe = db.exec(select(Swipe).where(Swipe.id == swipe_id, Swipe.user_id == user.id)).first()
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
     return swipe
 
 
 @app.patch("/swipes/{swipe_id}", response_model=SwipeResponse)
-async def patch_swipe(swipe_id: UUID, payload: SwipePatch, db: SessionDep):
-    swipe = db.get(Swipe, swipe_id)
+async def patch_swipe(swipe_id: UUID, payload: SwipePatch, db: SessionDep, user: CurrentUser):
+    swipe = db.exec(select(Swipe).where(Swipe.id == swipe_id, Swipe.user_id == user.id)).first()
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
 
@@ -193,8 +196,8 @@ async def patch_swipe(swipe_id: UUID, payload: SwipePatch, db: SessionDep):
     return swipe
 
 @app.post("/dining-deposit", response_model=PlanResponse, status_code=201)
-async def dining_deposit(payload: DiningDeposit, db: SessionDep):
-    plan = require_plan(db)
+async def dining_deposit(payload: DiningDeposit, db: SessionDep, user: CurrentUser):
+    plan = require_plan(db, user)
     plan.dining_dollars += Decimal(str(payload.amount))
     db.add(plan)
     db.commit()
@@ -204,8 +207,8 @@ async def dining_deposit(payload: DiningDeposit, db: SessionDep):
 
 
 @app.delete("/swipes/{swipe_id}", status_code=204)
-async def delete_swipe(swipe_id: UUID, db: SessionDep):
-    swipe = db.get(Swipe, swipe_id)
+async def delete_swipe(swipe_id: UUID, db: SessionDep, user: CurrentUser):
+    swipe = db.exec(select(Swipe).where(Swipe.id == swipe_id, Swipe.user_id == user.id)).first()
     if not swipe:
         raise HTTPException(status_code=404, detail="Swipe not found")
     db.delete(swipe)
@@ -213,9 +216,9 @@ async def delete_swipe(swipe_id: UUID, db: SessionDep):
 
 
 @app.get("/summary", response_model=SummaryResponse)
-async def get_summary(db: SessionDep):
-    plan = require_plan(db)
-    entries = db.exec(select(Swipe)).all()
+async def get_summary(db: SessionDep, user: CurrentUser):
+    plan = require_plan(db, user)
+    entries = db.exec(select(Swipe).where(Swipe.user_id == user.id)).all()
     swipes = [e for e in entries if not e.is_dining_dollars]
     dining_dollars = [e for e in entries if e.is_dining_dollars]
     meal_exchanges = [e for e in swipes if e.is_meal_exchange]
