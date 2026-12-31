@@ -26,6 +26,7 @@ class Plan(SQLModel, table=True):
     user_id: UUID | None = Field(None, foreign_key="users.id")
 
 class User(SQLModel, table=True):
+    __tablename__ = "users"
     id: UUID = Field(default_factory=uuid4, primary_key = True)
     email: str = Field(unique=True, index=True)
     password_hash: str
